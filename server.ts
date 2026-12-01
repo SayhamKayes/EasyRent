@@ -247,7 +247,7 @@ function buildInitialStore(): RentalStore {
       fuel_type: 'Electric',
       description:
         'Pearl-white dual-motor fastback with 402-mile EPA range, panoramic glass roof, adaptive air suspension, and Supercharger network access.',
-      image_url: '/src/assets/images/car_electric_sedan_1796148460285.jpg',
+      image_url: 'https://res.cloudinary.com/dhxmgl25b/image/upload/v1796156308/car_electric_sedan_1796148460285_nvww8w.jpg',
       is_available: true,
       created_at: nowIso,
     },
@@ -266,7 +266,7 @@ function buildInitialStore(): RentalStore {
       fuel_type: 'Electric',
       description:
         'Graphite-metallic all-wheel-drive luxury SUV built for Pacific Northwest roads, complete with acoustic glass, heated leather seats, and generous luggage capacity.',
-      image_url: '/src/assets/images/car_luxury_suv_1796148458327.jpg',
+      image_url: 'https://res.cloudinary.com/dhxmgl25b/image/upload/v1796156308/car_luxury_suv_1796148458327_h0zpsk.jpg',
       is_available: true,
       created_at: nowIso,
     },
@@ -285,7 +285,7 @@ function buildInitialStore(): RentalStore {
       fuel_type: 'Petrol',
       description:
         'Featherweight mid-engine grand touring coupe finished in deep cobalt blue. Razor-sharp steering and dual-clutch paddles tailored for coastal canyon drives.',
-      image_url: '/src/assets/images/car_sports_coupe_1796148460714.jpg',
+      image_url: 'https://res.cloudinary.com/dhxmgl25b/image/upload/v1796156308/car_sports_coupe_1796148460714_y5epih.jpg',
       is_available: true,
       created_at: nowIso,
     },
@@ -304,7 +304,7 @@ function buildInitialStore(): RentalStore {
       fuel_type: 'Hybrid',
       description:
         'Obsidian-black mild-hybrid inline-six executive sedan pairing effortless highway composure with wireless CarPlay, surround cameras, and driver assistance.',
-      image_url: '/src/assets/images/car_executive_sedan_1796148460468.jpg',
+      image_url: 'https://res.cloudinary.com/dhxmgl25b/image/upload/v1796156308/car_executive_sedan_1796148460468_u5zalb.jpg',
       is_available: true,
       created_at: nowIso,
     },
@@ -323,7 +323,7 @@ function buildInitialStore(): RentalStore {
       fuel_type: 'Electric',
       description:
         'Flagship silver grand tourer featuring rear-axle steering, Burmester 3D surround sound, multicontour lounge seating, and whisper-silent cabin isolation.',
-      image_url: '/src/assets/images/hero_modern_fleet_1796148457674.jpg',
+      image_url: 'https://res.cloudinary.com/dhxmgl25b/image/upload/v1796156310/hero_modern_fleet_1796148457674_lgyvlw.jpg',
       is_available: true,
       created_at: nowIso,
     },
@@ -342,7 +342,7 @@ function buildInitialStore(): RentalStore {
       fuel_type: 'Diesel',
       description:
         'Satin-silver seven-passenger luxury tourer with dual power sliding doors, modular captain chairs, tri-zone climate control, and ample ski or luggage storage.',
-      image_url: '/src/assets/images/car_adventure_van_1796148464688.jpg',
+      image_url: 'https://res.cloudinary.com/dhxmgl25b/image/upload/v1796156308/car_adventure_van_1796148464688_fzyyph.jpg',
       is_available: true,
       created_at: nowIso,
     },
@@ -725,12 +725,12 @@ async function startServer() {
     }
 
     const defaultImagesBySlug: Record<string, string> = {
-      electric: '/src/assets/images/car_electric_sedan_1796148460285.jpg',
-      suv: '/src/assets/images/car_luxury_suv_1796148458327.jpg',
-      sports: '/src/assets/images/car_sports_coupe_1796148460714.jpg',
-      sedan: '/src/assets/images/car_executive_sedan_1796148460468.jpg',
-      luxury: '/src/assets/images/hero_modern_fleet_1796148457674.jpg',
-      van: '/src/assets/images/car_adventure_van_1796148464688.jpg',
+      electric: 'https://res.cloudinary.com/dhxmgl25b/image/upload/v1796156308/car_electric_sedan_1796148460285_nvww8w.jpg',
+      suv: 'https://res.cloudinary.com/dhxmgl25b/image/upload/v1796156308/car_luxury_suv_1796148458327_h0zpsk.jpg',
+      sports: 'https://res.cloudinary.com/dhxmgl25b/image/upload/v1796156308/car_sports_coupe_1796148460714_y5epih.jpg',
+      sedan: 'https://res.cloudinary.com/dhxmgl25b/image/upload/v1796156308/car_executive_sedan_1796148460468_u5zalb.jpg',
+      luxury: 'https://res.cloudinary.com/dhxmgl25b/image/upload/v1796156310/hero_modern_fleet_1796148457674_lgyvlw.jpg',
+      van: 'https://res.cloudinary.com/dhxmgl25b/image/upload/v1796156308/car_adventure_van_1796148464688_fzyyph.jpg',
     };
 
     const newVehicle: StoredVehicle = {

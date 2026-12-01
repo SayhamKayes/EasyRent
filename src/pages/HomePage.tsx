@@ -5,7 +5,8 @@ import { useAuth } from '../hooks/useAuth';
 import { useNavigation } from '../hooks/useBookings';
 import { useVehicles } from '../hooks/useVehicles';
 
-const HERO_IMAGE = '/src/assets/images/hero_modern_fleet_1796148457674.jpg';
+const HERO_IMAGE =
+  'https://res.cloudinary.com/dhxmgl25b/image/upload/v1796156310/hero_modern_fleet_1796148457674_lgyvlw.jpg';
 
 export function HomePage() {
   const { navigate } = useNavigation();
