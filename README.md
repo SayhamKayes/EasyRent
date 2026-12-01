@@ -46,7 +46,7 @@ This repository contains the **Frontend SPA** (deployed on **Vercel**), designed
 | **Backend (Separate Repo)** | Django 5.1, Django REST Framework 3.15, SimpleJWT, `django-cors-headers`, `django-filter`, PostgreSQL, Gunicorn, WhiteNoise |
 | **Local Dev Mock Server** | Optional built-in Express server (`server.ts`) for standalone local UI testing without PostgreSQL |
 | **Testing & Quality** | TypeScript (`tsc --noEmit`), Node native test runner (`node:test` via `tsx`) |
-| **Cloud Hosting** | **Vercel** (Frontend SPA) + **Render** (Django API + Managed PostgreSQL) |
+| **Cloud Hosting** | **Vercel** (Frontend SPA) + **Render** (Django API) + **Neon Tech** (Serverless PostgreSQL) |
 
 ---
 
@@ -58,7 +58,7 @@ This repository contains the **Frontend SPA** (deployed on **Vercel**), designed
 flowchart LR
     User["User Browser"] -->|"HTTPS (SPA Pages)"| Vercel["Vercel CDN\nFrontend Repo (React + Vite)"]
     Vercel -->|"HTTPS REST API\n(VITE_API_BASE_URL + JWT Bearer)"| Render["Render Web Service\nBackend Repo (Django DRF + Gunicorn)"]
-    Render -->|"DATABASE_URL (SSL)"| Postgres["Render PostgreSQL\nManaged Database"]
+    Render -->|"DATABASE_URL (SSL)"| Postgres["Neon Tech PostgreSQL\nServerless Database"]
 ```
 
 ### 2. Database Entity Relationship Diagram
@@ -318,10 +318,10 @@ git push -u origin main
 ### Step 3: Deploy the Backend on **Render**
 
 1. Sign in to **[render.com](https://render.com)** with GitHub.
-2. **Create PostgreSQL Database**:
-   - Click **New +** → **PostgreSQL** → Name it `easyrent-db` (Free plan) → **Create Database**.
-   - Copy its **Internal Database URL**.
-3. **Create Web Service**:
+2. **Create Neon Tech PostgreSQL Database**:
+   - Sign in to **[neon.tech](https://neon.tech)** → **New Project** (e.g. `easyrent-db`).
+   - Click **Connect** → copy the **Connection string** (starts with `postgresql://neondb_owner:...@ep-...neon.tech/neondb?sslmode=require`).
+3. **Create Web Service on Render**:
    - Click **New +** → **Web Service** → Select your `easyrent-backend` repository.
    - Configure settings:
      - **Name**: `easyrent-backend`

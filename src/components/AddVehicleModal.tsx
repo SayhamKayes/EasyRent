@@ -56,6 +56,7 @@ export function AddVehicleModal({
   const [transmission, setTransmission] = useState<TransmissionType>('Automatic');
   const [fuelType, setFuelType] = useState<FuelType>('Electric');
   const [imageUrl, setImageUrl] = useState(STUDIO_PRESETS[0].url);
+  const [customImageUrl, setCustomImageUrl] = useState('');
   const [description, setDescription] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -75,6 +76,12 @@ export function AddVehicleModal({
       return;
     }
 
+    const finalImageUrl = customImageUrl.trim() || imageUrl.trim();
+    if (customImageUrl.trim() && !customImageUrl.trim().startsWith('https://')) {
+      setError('Custom image URL must start with https://');
+      return;
+    }
+
     setSubmitting(true);
     try {
       await api.createVehicle(token, {
@@ -89,13 +96,14 @@ export function AddVehicleModal({
         transmission,
         fuel_type: fuelType,
         description: description.trim(),
-        image_url: imageUrl.trim(),
+        image_url: finalImageUrl,
       });
       await onCreated();
       setTitle('');
       setMake('');
       setModelName('');
       setLocation('');
+      setCustomImageUrl('');
       setDescription('');
       onClose();
     } catch (err) {
@@ -306,7 +314,7 @@ export function AddVehicleModal({
 
             <div className="sm:col-span-2">
               <label htmlFor="veh-image-preset" className="block text-sm font-medium text-slate-700">
-                Studio Photograph
+                Studio Photograph Preset
               </label>
               <select
                 id="veh-image-preset"
@@ -320,6 +328,23 @@ export function AddVehicleModal({
                   </option>
                 ))}
               </select>
+            </div>
+
+            <div className="sm:col-span-2">
+              <label htmlFor="veh-custom-image" className="block text-sm font-medium text-slate-700">
+                Or Custom Image URL (optional, https://)
+              </label>
+              <input
+                id="veh-custom-image"
+                type="url"
+                placeholder="https://images.unsplash.com/..."
+                value={customImageUrl}
+                onChange={(e) => setCustomImageUrl(e.target.value)}
+                className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#1D4ED8] focus:outline-none"
+              />
+              <p className="mt-1 text-xs text-slate-500">
+                Leave blank to use the selected studio preset above.
+              </p>
             </div>
 
             <div className="sm:col-span-2">
