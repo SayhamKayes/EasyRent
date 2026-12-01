@@ -24,6 +24,37 @@ export class ApiError extends Error {
   }
 }
 
+function extractErrorMessage(data: unknown, status: number): string {
+  if (typeof data === 'string' && data.trim()) {
+    return data.trim();
+  }
+  if (Array.isArray(data)) {
+    const first = data.find((item) => typeof item === 'string' && item.trim());
+    if (typeof first === 'string') return first;
+  }
+  if (data && typeof data === 'object') {
+    const record = data as Record<string, unknown>;
+    if (typeof record.detail === 'string' && record.detail.trim()) {
+      return record.detail;
+    }
+    if (typeof record.error === 'string' && record.error.trim()) {
+      return record.error;
+    }
+    if (Array.isArray(record.non_field_errors) && typeof record.non_field_errors[0] === 'string') {
+      return record.non_field_errors[0];
+    }
+    for (const value of Object.values(record)) {
+      if (typeof value === 'string' && value.trim()) {
+        return value;
+      }
+      if (Array.isArray(value) && typeof value[0] === 'string' && value[0].trim()) {
+        return value[0];
+      }
+    }
+  }
+  return `Request failed (${status})`;
+}
+
 async function request<T>(
   endpoint: string,
   options: RequestInit = {},
@@ -48,22 +79,18 @@ async function request<T>(
   }
 
   const text = await res.text();
-  let data: Record<string, unknown> | null = null;
+  let data: unknown = null;
   try {
-    data = text ? (JSON.parse(text) as Record<string, unknown>) : null;
+    data = text ? JSON.parse(text) : null;
   } catch {
     data = null;
   }
 
   if (!res.ok) {
-    const detail =
-      (typeof data?.detail === 'string' && data.detail) ||
-      (typeof data?.error === 'string' && data.error) ||
-      `Request failed (${res.status})`;
-    throw new ApiError(detail, res.status, data);
+    throw new ApiError(extractErrorMessage(data, res.status), res.status, data);
   }
 
-  return data as unknown as T;
+  return data as T;
 }
 
 export const api = {

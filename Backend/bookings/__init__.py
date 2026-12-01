@@ -1,1 +1,0 @@
-# Bookings app package

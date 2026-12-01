@@ -1,3 +1,6 @@
+# Separate Django Backend Repository (pushed to its own GitHub repo)
+/Backend/
+
 # Node.js dependencies & logs
 node_modules/
 npm-debug.log*
@@ -14,32 +17,13 @@ server.js
 .vercel/
 .vite/
 
-# Environment variables & secrets (keep example templates)
+# Environment variables & secrets (keep example template)
 .env
 .env.*
 !.env.example
-Backend/.env
-!Backend/.env.example
 
-# Runtime data & local databases
+# Local dev runtime store
 .data/
-*.sqlite3
-*.db
-
-# Python & Django artifacts
-__pycache__/
-*.py[cod]
-*$py.class
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.venv/
-venv/
-env/
-Backend/rental_env/
-!Backend/rental_env/README.md
-Backend/staticfiles/
-Backend/media/
 
 # AI Studio export cache
 .aistudio/

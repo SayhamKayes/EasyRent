@@ -1,10 +1,8 @@
-# EasyRent — Multi-Category Vehicle Rental Platform
+# EasyRent | Frontend (React + TypeScript + Vite)
 
-**EasyRent** is a full-stack, multi-category vehicle rental marketplace with dedicated **Car Owner** and **Client** portals, real-time fleet management, and strict **inclusive date-overlap booking protection**.
+**EasyRent** is a multi-category vehicle rental marketplace with dedicated **Car Owner** and **Client** portals, real-time fleet management, and strict **inclusive date-overlap booking protection**.
 
-It supports two production deployment architectures out of the box:
-1. **Split Cloud Deployment (Recommended)**: React + Vite frontend on **Vercel** + REST API backend on **Render** (either the included **Node.js/Express** API or the **Django REST Framework + PostgreSQL** API).
-2. **Unified Single-Service Deployment**: One Node.js/Express server serving both `/api/*` and the built React SPA (ideal for Render, Railway, Docker, or a VPS).
+This repository contains the **Frontend SPA** (deployed on **Vercel**), designed to connect to the separate **EasyRent Django REST Framework + PostgreSQL Backend** repository (deployed on **Render**).
 
 ---
 
@@ -13,15 +11,15 @@ It supports two production deployment architectures out of the box:
 1. [Key Features](#key-features)
 2. [Tech Stack](#tech-stack)
 3. [System Architecture & Diagrams](#system-architecture--diagrams)
-   - [High-Level Deployment Architecture](#1-high-level-deployment-architecture)
-   - [Database / Entity Relationship Diagram](#2-database--entity-relationship-diagram)
+   - [Two-Repo Deployment Architecture](#1-two-repo-deployment-architecture)
+   - [Database Entity Relationship Diagram](#2-database-entity-relationship-diagram)
    - [Booking & Date-Overlap Protection Flow](#3-booking--date-overlap-protection-flow)
-   - [Role-Based User Flow](#4-role-based-user-flow)
-4. [Project Structure (A to Z)](#project-structure-a-to-z)
-5. [REST API Reference](#rest-api-reference)
+   - [Role-Based User Journey](#4-role-based-user-journey)
+4. [Frontend Project Structure (A to Z)](#frontend-project-structure-a-to-z)
+5. [REST API Contract](#rest-api-contract)
 6. [Demo Credentials](#demo-credentials)
 7. [Local Setup Guide](#local-setup-guide)
-8. [Step-by-Step Deployment Guide (Vercel + Render)](#step-by-step-deployment-guide-vercel--render)
+8. [Step-by-Step Deployment Guide (Two Separate Repos: Render + Vercel)](#step-by-step-deployment-guide-two-separate-repos-render--vercel)
 9. [Environment Variables Reference](#environment-variables-reference)
 10. [Scripts & Testing](#scripts--testing)
 
@@ -29,15 +27,12 @@ It supports two production deployment architectures out of the box:
 
 ## Key Features
 
-- **Dual Account Roles**:
-  - **Car Owners** can publish vehicles with custom daily rates and studio presets, pause or resume listings, remove vehicles, track fleet KPIs/revenue, and review or cancel incoming client reservations.
-  - **Clients** can browse vehicles by category, search by make/model/city, sort by price or recency, inspect reserved dates on each car, create reservations, and cancel bookings (immediately releasing dates).
+- **Role-Based Portals**:
+  - **Car Owners** can list vehicles across 6 categories, set daily rates, pause/resume or remove vehicles, view fleet KPIs/revenue, and cancel incoming client reservations.
+  - **Clients** can filter vehicles by category, search by brand/model/city, sort by rate or newest, inspect reserved date ranges on each vehicle, book open dates, and cancel bookings (immediately freeing those dates).
 - **Six Vehicle Categories**: Electric, SUV, Sports, Sedan, Luxury, and Van.
-- **Strict Date-Overlap Protection**: Enforces inclusive date range validation (`startA <= endB && startB <= endA`) on both frontend (live warning before submit) and backend (409 conflict rejection + PostgreSQL row-level locking in Django).
-- **Security-First Auth**:
-  - Password hashing via Node `crypto.scrypt` with timing-safe verification (Express) or Django PBKDF2 hashers (Django).
-  - Signed Bearer tokens (HMAC-SHA256 in Express; SimpleJWT in Django) kept strictly in React memory on the client (never stored in `localStorage`).
-  - Security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`) and strict CORS allowlisting.
+- **Double-Layer Date-Overlap Protection**: Inclusive date collision validation (`startA <= endB && startB <= endA`) runs live on the frontend before submission and is strictly enforced on the Django + PostgreSQL backend with row-level locking (`select_for_update`).
+- **Secure In-Memory Auth**: JWT Bearer access tokens are stored strictly in React memory (never persisted in `localStorage` or `sessionStorage`).
 
 ---
 
@@ -45,34 +40,28 @@ It supports two production deployment architectures out of the box:
 
 | Layer | Technologies Used |
 | --- | --- |
-| **Frontend** | React 19, TypeScript 7, Vite 8, Tailwind CSS 4 (`@tailwindcss/vite`), Lucide React Icons |
-| **Typography** | Bricolage Grotesque (Display), DM Sans (Body), IBM Plex Mono (Numeric/Tabular Data) |
-| **Backend (Option A — Node.js)** | Node.js 20+, Express 4, `esbuild` production bundler, `dotenv`, HMAC-SHA256 auth, atomic JSON persistence |
-| **Backend (Option B — Python)** | Django 5.1, Django REST Framework 3.15, SimpleJWT, `django-cors-headers`, `django-filter`, PostgreSQL (`psycopg2-binary`), Gunicorn, WhiteNoise |
-| **Testing & Quality** | TypeScript (`tsc --noEmit`), Node native test runner (`node:test` via `tsx`), Django `TestCase` |
-| **Deployment** | Vercel (Frontend SPA), Render (Backend Web Service + optional Managed PostgreSQL), Docker (multi-stage Alpine image) |
+| **Frontend Framework** | React 19, TypeScript 7, Vite 8 |
+| **Styling & UI** | Tailwind CSS 4 (`@tailwindcss/vite`), Lucide React Icons |
+| **Typography** | Bricolage Grotesque (Display), DM Sans (Body), IBM Plex Mono (Prices & Dates) |
+| **Backend (Separate Repo)** | Django 5.1, Django REST Framework 3.15, SimpleJWT, `django-cors-headers`, `django-filter`, PostgreSQL, Gunicorn, WhiteNoise |
+| **Local Dev Mock Server** | Optional built-in Express server (`server.ts`) for standalone local UI testing without PostgreSQL |
+| **Testing & Quality** | TypeScript (`tsc --noEmit`), Node native test runner (`node:test` via `tsx`) |
+| **Cloud Hosting** | **Vercel** (Frontend SPA) + **Render** (Django API + Managed PostgreSQL) |
 
 ---
 
 ## System Architecture & Diagrams
 
-### 1. High-Level Deployment Architecture
+### 1. Two-Repo Deployment Architecture
 
 ```mermaid
 flowchart LR
-    User["Browser / Client Device"] -->|"HTTPS (SPA Routes)"| Vercel["Vercel CDN\nReact 19 + Vite Build (dist/)"]
-    Vercel -->|"HTTPS REST API\n(VITE_API_BASE_URL + Bearer Token)"| Render["Render Web Service\nEasyRent REST API"]
-
-    subgraph RenderBackend["Backend Options on Render"]
-        Render --> NodeAPI["Option A: Node.js + Express\n(dist/server.mjs)"]
-        Render --> DjangoAPI["Option B: Django DRF + Gunicorn\n(Backend/rental/wsgi.py)"]
-    end
-
-    NodeAPI --> JsonStore["Persistent Storage\n(DATA_DIR / rental_store.json)"]
-    DjangoAPI --> Postgres["Render PostgreSQL\n(DATABASE_URL)"]
+    User["User Browser"] -->|"HTTPS (SPA Pages)"| Vercel["Vercel CDN\nFrontend Repo (React + Vite)"]
+    Vercel -->|"HTTPS REST API\n(VITE_API_BASE_URL + JWT Bearer)"| Render["Render Web Service\nBackend Repo (Django DRF + Gunicorn)"]
+    Render -->|"DATABASE_URL (SSL)"| Postgres["Render PostgreSQL\nManaged Database"]
 ```
 
-### 2. Database / Entity Relationship Diagram
+### 2. Database Entity Relationship Diagram
 
 ```mermaid
 erDiagram
@@ -87,7 +76,6 @@ erDiagram
         string full_name
         string phone
         string role "owner | client"
-        string password_hash
         datetime date_joined
     }
 
@@ -135,151 +123,136 @@ erDiagram
 ```mermaid
 sequenceDiagram
     actor Client
-    participant UI as React Frontend (Vercel)
-    participant API as EasyRent API (Render)
-    participant DB as Store / PostgreSQL
+    participant UI as EasyRent Frontend (Vercel)
+    participant API as Django DRF API (Render)
+    participant DB as PostgreSQL (Render)
 
-    Client->>UI: Select pickup & return dates
-    UI->>UI: validateBookingRequest() live preview
-    alt Overlapping or invalid dates
-        UI-->>Client: Show live conflict banner & disable submit
-    else Dates valid locally
+    Client->>UI: Choose pickup & return dates
+    UI->>UI: validateBookingRequest() live check
+    alt Overlap or invalid date range
+        UI-->>Client: Show conflict alert & disable submit
+    else Valid dates locally
         Client->>UI: Click "Confirm Reservation"
-        UI->>API: POST /api/bookings/ (Bearer Token)
-        API->>API: Verify token & role == "client"
-        API->>DB: Fetch active bookings for vehicle (row lock in PostgreSQL)
-        API->>API: Check startA <= endB AND startB <= endA
-        alt Overlap detected
-            API-->>UI: 409 Conflict (existing date range)
-            UI-->>Client: Display server conflict alert
-        else No overlap
-            API->>DB: Save confirmed booking & compute total_price
+        UI->>API: POST /api/bookings/ (Authorization: Bearer JWT)
+        API->>API: Verify JWT & IsClient permission
+        API->>DB: BEGIN TX + SELECT vehicle FOR UPDATE
+        API->>DB: Check active bookings where start <= end_date AND end >= start_date
+        alt Conflict exists
+            API-->>UI: 400/409 Validation Error
+            UI-->>Client: Display server error banner
+        else Dates open
+            API->>DB: Compute total_price & INSERT Booking
             API-->>UI: 201 Created (Booking JSON)
-            UI-->>Client: Show confirmation & refresh vehicle calendar
+            UI-->>Client: Show confirmation & refresh calendar
         end
     end
 ```
 
-### 4. Role-Based User Flow
+### 4. Role-Based User Journey
 
 ```mermaid
 flowchart TD
-    Landing["Home Page (/)"] --> Browse["Browse Fleet (/fleet)"]
-    Browse --> Detail["Vehicle Detail (/vehicle/:id)"]
-    Landing --> Auth["Sign In / Register (/auth)"]
+    Home["Home Page (/)"] --> Fleet["Browse Fleet (/fleet)"]
+    Fleet --> Detail["Vehicle Detail (/vehicle/:id)"]
+    Home --> Auth["Sign In / Register (/auth)"]
 
-    Auth -->|"role = client"| ClientPortal["Client Experience"]
-    ClientPortal --> Browse
-    Detail -->|"Valid non-overlapping dates"| CreateBooking["POST /api/bookings/"]
-    CreateBooking --> MyBookings["My Bookings (/bookings)"]
-    MyBookings -->|"Cancel"| ReleaseDates["Dates Immediately Released"]
+    Auth -->|"role = client"| ClientFlow["Client Portal"]
+    ClientFlow --> Fleet
+    Detail -->|"Conflict-free dates"| Book["POST /api/bookings/"]
+    Book --> Bookings["My Bookings (/bookings)"]
+    Bookings -->|"Cancel"| FreeDates["Reserved Dates Released"]
 
-    Auth -->|"role = owner"| OwnerPortal["Owner Dashboard (/owner)"]
-    OwnerPortal --> AddCar["List New Vehicle Modal"]
-    OwnerPortal --> ToggleCar["Pause / Resume / Remove Vehicle"]
-    OwnerPortal --> ManageBookings["View & Cancel Incoming Reservations"]
+    Auth -->|"role = owner"| OwnerFlow["Owner Dashboard (/owner)"]
+    OwnerFlow --> Publish["List New Vehicle Modal"]
+    OwnerFlow --> ManageCar["Pause / Resume / Remove Vehicle"]
+    OwnerFlow --> Incoming["Review & Cancel Incoming Reservations"]
 ```
 
 ---
 
-## Project Structure (A to Z)
+## Frontend Project Structure (A to Z)
 
 ```text
-easyRent/
-├── index.html                      # HTML entry, EasyRent SEO meta tags, Google Fonts, favicon
-├── package.json                    # Dependencies and dev/build/start/test/lint scripts
+easyrent-frontend/
+├── index.html                      # HTML entry, EasyRent meta tags, Google Fonts, SVG favicon
+├── package.json                    # Dependencies and build/dev/lint/test scripts
 ├── package-lock.json               # Deterministic npm lockfile
-├── tsconfig.json                   # TypeScript compiler configuration
+├── tsconfig.json                   # TypeScript configuration
 ├── vite.config.ts                  # Vite 8 + React + Tailwind v4 + static asset copy plugin
-├── vercel.json                     # Vercel frontend build & SPA rewrite configuration
-├── render.yaml                     # Render backend blueprint configuration
-├── Dockerfile                      # Multi-stage Node 22 Alpine production container
-├── .dockerignore                   # Docker build exclusions
-├── Procfile                        # PaaS web process command (web: npm start)
-├── .env.example                    # Environment variable template for Node/Frontend
-├── .gitignore                      # Git ignore rules for Node, Python, IDE, OS & caches
-├── server.ts                       # Full-stack / API-only Express server (bundles to dist/server.mjs)
+├── vercel.json                     # Vercel build config & SPA catch-all rewrite rules
+├── .env.example                    # Frontend environment variable template
+├── .gitignore                      # Ignores /Backend/, node_modules/, dist/, .env*, caches
+├── server.ts                       # Optional local mock dev server (for offline frontend work)
 │
 ├── public/
-│   └── favicon.svg                 # EasyRent SVG brand favicon
+│   └── favicon.svg                 # EasyRent SVG favicon
 │
-├── src/                            # React + TypeScript Frontend
-│   ├── main.tsx                    # React 19 root mount
-│   ├── App.tsx                     # AuthProvider + RentalProvider + AppRouter wrapper
-│   ├── index.css                   # Tailwind v4 theme variables, typography & base styles
-│   ├── App.css                     # Display font utility
-│   ├── assets/images/              # Built-in studio vehicle photography presets
-│   ├── Context/
-│   │   ├── AuthContext.tsx         # In-memory Bearer token & user session state
-│   │   └── RentalContext.tsx       # Client-side router + fleet/categories/bookings state
-│   ├── hooks/
-│   │   ├── useAuth.ts              # Auth context consumer hook
-│   │   ├── useVehicles.ts          # Vehicle filtering, searching, sorting hook
-│   │   └── useBookings.ts          # Bookings & navigation hooks
-│   ├── Layouts/
-│   │   └── MainLayout.tsx          # Sticky Navbar + main content + Footer shell
-│   ├── routers/
-│   │   └── AppRouter.tsx           # Route view switcher (home, fleet, vehicle, auth, owner, bookings)
-│   ├── components/
-│   │   ├── Navbar.tsx              # Responsive desktop/mobile header & role-aware links
-│   │   ├── Footer.tsx              # Site footer with quick category links
-│   │   ├── CategoryFilter.tsx      # Interactive category filter pills
-│   │   ├── VehicleCard.tsx         # Fleet grid vehicle card
-│   │   ├── VehicleImage.tsx        # Image renderer with clean fallback placeholder
-│   │   └── AddVehicleModal.tsx     # Car Owner modal to publish new vehicles
-│   ├── pages/
-│   │   ├── HomePage.tsx            # Hero, KPI strip, categories, featured fleet, role CTAs
-│   │   ├── BrowseVehiclesPage.tsx  # Filterable/searchable/sortable fleet catalog
-│   │   ├── VehicleDetailPage.tsx   # Specs, reserved dates schedule, live booking form
-│   │   ├── AuthPage.tsx            # Sign in / Register with role selector & demo autofill
-│   │   ├── OwnerDashboardPage.tsx  # Owner KPIs, vehicle CRUD controls, incoming bookings table
-│   │   └── ClientBookingsPage.tsx  # Client reservation history & cancellation controls
-│   └── services/
-│       ├── types.ts                # Shared TypeScript interfaces (User, Vehicle, Booking, Category)
-│       ├── api.ts                  # Typed HTTP client reading VITE_API_BASE_URL
-│       ├── bookingRules.ts         # Shared date validation, overlap detection & price calculator
-│       └── bookingRules.test.ts    # Unit test suite for booking rules & image URL safety
-│
-└── Backend/                        # Optional Django REST Framework + PostgreSQL Backend
-    ├── manage.py                   # Django CLI entry point
-    ├── requirements.txt            # Python production dependencies (Django, DRF, Gunicorn, WhiteNoise)
-    ├── .env.example                # Environment variable template for Django
-    ├── rental/                     # Django project package (settings.py, urls.py, wsgi.py, asgi.py)
-    ├── core/                       # Shared TimeStampedModel & role permissions (IsCarOwner, IsClient)
-    ├── users/                      # Custom email-based User model + Register/Login/JWT/Me endpoints
-    ├── vehicles/                   # Category & Vehicle models, serializers, ViewSets & tests
-    ├── bookings/                   # Booking model with overlap checks, row locking & tests
-    └── api/                        # API root router & /api/health/ endpoint
+└── src/
+    ├── main.tsx                    # React 19 entry point
+    ├── App.tsx                     # Root AuthProvider + RentalProvider + AppRouter
+    ├── index.css                   # Tailwind v4 theme variables & base styles
+    ├── App.css                     # Display font utility
+    ├── assets/images/              # Built-in studio vehicle photography presets
+    ├── Context/
+    │   ├── AuthContext.tsx         # In-memory JWT token & user profile state
+    │   └── RentalContext.tsx       # Client-side URL router + fleet/categories/bookings state
+    ├── hooks/
+    │   ├── useAuth.ts              # Auth context hook
+    │   ├── useVehicles.ts          # Vehicle filtering, search, sorting hook
+    │   └── useBookings.ts          # Bookings & navigation hooks
+    ├── Layouts/
+    │   └── MainLayout.tsx          # Header + main container + Footer layout
+    ├── routers/
+    │   └── AppRouter.tsx           # Route view matcher
+    ├── components/
+    │   ├── Navbar.tsx              # Responsive desktop/mobile nav with role links
+    │   ├── Footer.tsx              # Footer with category shortcuts
+    │   ├── CategoryFilter.tsx      # Category filter pills
+    │   ├── VehicleCard.tsx         # Vehicle grid card
+    │   ├── VehicleImage.tsx        # Image with graceful fallback card
+    │   └── AddVehicleModal.tsx     # Owner vehicle creation modal
+    ├── pages/
+    │   ├── HomePage.tsx            # Hero, KPI strip, categories, featured fleet, role CTAs
+    │   ├── BrowseVehiclesPage.tsx  # Filterable, searchable, sortable vehicle catalog
+    │   ├── VehicleDetailPage.tsx   # Vehicle specs, reserved calendar & booking module
+    │   ├── AuthPage.tsx            # Login / Registration with role picker & demo autofill
+    │   ├── OwnerDashboardPage.tsx  # Owner KPIs, fleet CRUD, incoming bookings table
+    │   └── ClientBookingsPage.tsx  # Client reservations & instant cancellation
+    └── services/
+        ├── types.ts                # TypeScript interfaces (User, Vehicle, Booking, Category)
+        ├── api.ts                  # Typed HTTP client with DRF error extraction
+        ├── bookingRules.ts         # Date validation, overlap check & price calculation
+        └── bookingRules.test.ts    # Unit tests for booking rules & image URL safety
 ```
 
 ---
 
-## REST API Reference
+## REST API Contract
 
-Base URL: `/api` (same-origin) or `https://<your-render-backend>.onrender.com/api`
+All requests go to `VITE_API_BASE_URL` (e.g. `https://easyrent-backend.onrender.com/api`).
 
-| Method | Endpoint | Auth / Role | Description |
+| Method | Endpoint | Auth / Role | Purpose |
 | --- | --- | --- | --- |
-| `GET` | `/health` | Public | Lightweight load-balancer health check (Express) |
-| `GET` | `/api/health/` | Public | API status & service metadata |
-| `POST` | `/api/auth/register/` | Public | Register a new `owner` or `client` account |
-| `POST` | `/api/auth/login/` | Public | Sign in and receive `{ user, access }` token |
-| `GET` | `/api/auth/me/` | Bearer | Retrieve current authenticated user profile |
-| `GET` | `/api/categories/` | Public | List all vehicle categories with vehicle counts |
-| `GET` | `/api/vehicles/` | Public | List vehicles (supports `?category=`, `?search=`, `?sort=`, `?owner=`) |
-| `GET` | `/api/vehicles/:id/` | Public | Retrieve vehicle details + active `booked_dates` |
-| `POST` | `/api/vehicles/` | Bearer (`owner`) | Publish a new vehicle listing |
-| `PATCH` | `/api/vehicles/:id/` | Bearer (`owner`) | Pause/resume availability or update rate/location/title |
-| `DELETE` | `/api/vehicles/:id/` | Bearer (`owner`) | Delete an owned vehicle listing |
-| `GET` | `/api/bookings/` | Bearer | Client sees own bookings; Owner sees bookings on owned vehicles |
-| `POST` | `/api/bookings/` | Bearer (`client`) | Create a conflict-checked reservation (`409` on overlap) |
-| `PATCH` | `/api/bookings/:id/status/` | Bearer | Cancel booking (client or owner) or confirm (owner) |
+| `GET` | `/api/health/` | Public | Health check & service metadata |
+| `POST` | `/api/auth/register/` | Public | Register `owner` or `client`, returns `{ user, access, refresh }` |
+| `POST` | `/api/auth/login/` | Public | Authenticate email/password, returns `{ user, access, refresh }` |
+| `POST` | `/api/auth/refresh/` | Public | Refresh JWT access token |
+| `GET` | `/api/auth/me/` | Bearer JWT | Get current authenticated user |
+| `GET` | `/api/categories/` | Public | List all categories with vehicle counts |
+| `GET` | `/api/vehicles/` | Public | List vehicles (`?category=`, `?owner=`, `?search=`, `?sort=`) |
+| `GET` | `/api/vehicles/:id/` | Public | Vehicle details + active `booked_dates` |
+| `POST` | `/api/vehicles/` | Bearer (`owner`) | Publish new vehicle |
+| `PATCH` | `/api/vehicles/:id/` | Bearer (`owner`) | Pause/resume or edit owned vehicle |
+| `DELETE` | `/api/vehicles/:id/` | Bearer (`owner`) | Delete owned vehicle |
+| `GET` | `/api/bookings/` | Bearer | Client's bookings or Owner's incoming reservations |
+| `POST` | `/api/bookings/` | Bearer (`client`) | Create overlap-checked reservation |
+| `PATCH` | `/api/bookings/:id/status/` | Bearer | Cancel or confirm reservation |
 
 ---
 
 ## Demo Credentials
 
-The Node.js/Express backend automatically seeds 6 vehicles across all 6 categories plus two ready-to-test demo accounts:
+Seeded automatically on the Django backend via `python manage.py seed_easyrent` (and in local mock dev mode):
 
 | Role | Email | Password |
 | --- | --- | --- |
@@ -290,197 +263,131 @@ The Node.js/Express backend automatically seeds 6 vehicles across all 6 categori
 
 ## Local Setup Guide
 
-### Option A: Quick Start (React Frontend + Node.js/Express Backend)
-
 **Prerequisites**: Node.js `>= 20` and `npm`
 
-```bash
-# 1. Clone the repository
-git clone <your-repo-url>
-cd easyRent
+### 1. Run Frontend Connected to Local Django Backend
 
-# 2. Install dependencies
+```bash
+# Install frontend dependencies
 npm install
 
-# 3. (Optional) Create local environment file
-cp .env.example .env
+# Configure frontend to talk to local Django server
+cp .env.example .env.local
+# Edit .env.local and set:
+# VITE_API_BASE_URL=http://localhost:8000/api
 
-# 4. Run full-stack development server (Express API + Vite HMR)
+# Start Vite dev server
+npx vite
+```
+
+*(See `Backend/README.md` to start the Django + PostgreSQL server on port `8000`.)*
+
+### 2. Run Frontend Standalone (Using Built-In Local Dev Server)
+
+If you want to preview the UI locally without starting PostgreSQL/Django:
+
+```bash
+npm install
 npm run dev
 ```
 
-Open **http://localhost:3000** in your browser.
+Open **http://localhost:3000**.
 
-To test the compiled production build locally:
+---
 
-```bash
-npm run build
-npm start
-```
+## Step-by-Step Deployment Guide (Two Separate Repos: Render + Vercel)
 
-### Option B: Local Django + PostgreSQL Backend
+### Step 1: Create Two Separate GitHub Repositories
 
-**Prerequisites**: Python `3.11+` and PostgreSQL
+Create two empty repos on GitHub:
+1. `easyrent-backend` (for the Django + PostgreSQL backend)
+2. `easyrent-frontend` (for this React + Vite frontend)
+
+### Step 2: Push the Backend Repo (`Backend/` folder)
+
+Open a terminal inside the `Backend` folder:
 
 ```bash
 cd Backend
-python -m venv rental_env
-
-# Windows (PowerShell)
-.\rental_env\Scripts\Activate.ps1
-# macOS / Linux
-# source rental_env/bin/activate
-
-pip install -r requirements.txt
-cp .env.example .env
-# Edit Backend/.env -> set DJANGO_DEBUG=True and your local PostgreSQL credentials
-
-python manage.py makemigrations
-python manage.py migrate
-python manage.py runserver 8000
-```
-
-Then point the React frontend to Django by creating a `.env.local` in the project root:
-
-```env
-VITE_API_BASE_URL=http://localhost:8000/api
-```
-
-Run `npm run dev` in the root folder.
-
----
-
-## Step-by-Step Deployment Guide (Vercel + Render)
-
-Follow these steps in order to deploy the **Backend on Render** and the **Frontend on Vercel**.
-
-### Step 1: Push Your Code to GitHub
-
-```bash
 git add .
-git commit -m "Prepare EasyRent for Vercel and Render deployment"
+git commit -m "Initial EasyRent Django REST Framework backend"
+git remote add origin https://github.com/<your-username>/easyrent-backend.git
 git push -u origin main
 ```
 
-*(All unnecessary files like `node_modules/`, `dist/`, `.data/`, `.env`, `.aistudio/`, and `Backend/rental_env/` are automatically excluded by `.gitignore`.)*
+### Step 3: Deploy the Backend on **Render**
 
----
+1. Sign in to **[render.com](https://render.com)** with GitHub.
+2. **Create PostgreSQL Database**:
+   - Click **New +** → **PostgreSQL** → Name it `easyrent-db` (Free plan) → **Create Database**.
+   - Copy its **Internal Database URL**.
+3. **Create Web Service**:
+   - Click **New +** → **Web Service** → Select your `easyrent-backend` repository.
+   - Configure settings:
+     - **Name**: `easyrent-backend`
+     - **Runtime**: `Python 3`
+     - **Root Directory**: *(leave blank)*
+     - **Build Command**:
+       ```bash
+       pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py makemigrations --noinput && python manage.py migrate --noinput && python manage.py seed_easyrent
+       ```
+     - **Start Command**:
+       ```bash
+       gunicorn rental.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --threads 4
+       ```
+     - **Health Check Path**: `/api/health/`
+   - Add **Environment Variables**:
+     - `PYTHON_VERSION` = `3.12.7`
+     - `DJANGO_DEBUG` = `False`
+     - `DJANGO_SECRET_KEY` = *(strong 50+ char random string)*
+     - `DJANGO_ALLOWED_HOSTS` = `easyrent-backend.onrender.com` *(match your actual Render URL)*
+     - `DATABASE_URL` = *(paste your Render PostgreSQL Internal Database URL)*
+     - `CORS_ALLOWED_ORIGINS` = `http://localhost:5173` *(update with your Vercel URL in Step 6)*
+     - `CSRF_TRUSTED_ORIGINS` = `https://easyrent-backend.onrender.com`
+4. Click **Create Web Service** and wait until status is **Live**.
+5. Verify `https://<your-backend>.onrender.com/api/health/` returns `{"service": "EasyRent REST API", "status": "ok", ...}` and `/api/vehicles/` returns the 6 seeded vehicles.
 
-### Step 2: Deploy the Backend on Render
+### Step 4: Push the Frontend Repo (Root folder)
 
-Choose **either** Option A (fastest, zero database setup) **or** Option B (Django + PostgreSQL).
-
-#### Option A: Deploy Node.js/Express Backend on Render (Recommended — Fastest)
-
-1. Go to **[render.com](https://render.com)** → Sign in with GitHub.
-2. Click **New +** → **Web Service** → Connect your `easyRent` GitHub repository.
-3. Configure the service:
-   - **Name**: `easyrent-api`
-   - **Runtime**: `Node`
-   - **Root Directory**: *(leave empty)*
-   - **Build Command**: `npm ci && npm run build:server`
-   - **Start Command**: `npm start`
-   - **Health Check Path**: `/health`
-4. Add **Environment Variables**:
-   - `NODE_ENV` = `production`
-   - `SESSION_SECRET` = *(generate a random 64-char hex string, e.g. via `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`, or click Generate)*
-   - `CORS_ALLOWED_ORIGINS` = `http://localhost:3000` *(you will update this with your Vercel URL in Step 4)*
-   - *(Optional paid/disk tier)* Mount a Render Persistent Disk at `/var/data` and set `DATA_DIR=/var/data` so bookings survive restarts.
-5. Click **Create Web Service** and wait for the deploy to turn **Live**.
-6. Copy your live Render URL (example: `https://easyrent-api.onrender.com`) and verify `https://easyrent-api.onrender.com/api/health/` returns `{"service":"EasyRent REST API","status":"ok"}`.
-
-#### Option B: Deploy Django + PostgreSQL Backend on Render
-
-1. On Render, click **New +** → **PostgreSQL** → Create a database (e.g., `easyrent-db`) and copy its **Internal Database URL**.
-2. Click **New +** → **Web Service** → Connect your `easyRent` repository.
-3. Configure the service:
-   - **Name**: `easyrent-django-api`
-   - **Runtime**: `Python 3`
-   - **Root Directory**: `Backend`
-   - **Build Command**: `pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate`
-   - **Start Command**: `gunicorn rental.wsgi:application --bind 0.0.0.0:$PORT`
-   - **Health Check Path**: `/api/health/`
-4. Add **Environment Variables**:
-   - `DJANGO_DEBUG` = `False`
-   - `DJANGO_SECRET_KEY` = *(strong random secret key)*
-   - `DJANGO_ALLOWED_HOSTS` = `easyrent-django-api.onrender.com`
-   - `DATABASE_URL` = *(paste the Render PostgreSQL Internal Database URL)*
-   - `CORS_ALLOWED_ORIGINS` = `http://localhost:3000` *(update with Vercel URL in Step 4)*
-   - `CSRF_TRUSTED_ORIGINS` = `https://easyrent-django-api.onrender.com`
-5. Click **Create Web Service** and copy your live Render URL.
-
----
-
-### Step 3: Deploy the Frontend on Vercel
-
-1. Go to **[vercel.com](https://vercel.com)** → Sign in with GitHub.
-2. Click **Add New...** → **Project** → Import your `easyRent` repository.
-3. Verify Build & Output Settings (auto-detected from `vercel.json`):
-   - **Framework Preset**: `Vite`
-   - **Root Directory**: `./`
-   - **Build Command**: `npm run build:client`
-   - **Output Directory**: `dist`
-4. Open **Environment Variables** and add:
-   - **Key**: `VITE_API_BASE_URL`
-   - **Value**: `https://<your-render-service>.onrender.com/api` *(replace with your real Render URL from Step 2; no trailing slash needed)*
-5. Click **Deploy**.
-6. Once live, copy your Vercel domain (example: `https://easyrent.vercel.app`).
-
----
-
-### Step 4: Connect CORS on Render (Final Link)
-
-1. Go back to your Render Backend service → **Environment**.
-2. Update `CORS_ALLOWED_ORIGINS` to your live Vercel URL:
-   ```text
-   https://easyrent.vercel.app
-   ```
-   *(If you use a custom domain too, separate them with commas: `https://easyrent.vercel.app,https://easyrent.com`)*
-3. Save changes — Render will automatically redeploy in ~30 seconds.
-4. Open your Vercel URL, sign in with `owner@easyrent.app` / `OwnerPass123!` or register a new account, and test browsing, listing, and booking!
-
-> **Note on Render Free Tier**: Free Render web services spin down after 15 minutes of inactivity, so the very first API request after idling may take 20–50 seconds to wake up. Subsequent requests are fast.
-
----
-
-### Alternative: Deploy via Docker
+Open a terminal in the project root (`Backend/` is already ignored by root `.gitignore`):
 
 ```bash
-docker build -t easyrent .
-docker run -d \
-  -p 3000:3000 \
-  -e SESSION_SECRET="$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")" \
-  -v easyrent_data:/app/.data \
-  --name easyrent \
-  easyrent
+git add .
+git commit -m "Initial EasyRent React + Vite frontend"
+git remote add origin https://github.com/<your-username>/easyrent-frontend.git
+git push -u origin main
 ```
+
+### Step 5: Deploy the Frontend on **Vercel**
+
+1. Sign in to **[vercel.com](https://vercel.com)** with GitHub.
+2. Click **Add New...** → **Project** → Import your `easyrent-frontend` repository.
+3. Verify settings (auto-detected from `vercel.json`):
+   - **Framework Preset**: `Vite`
+   - **Build Command**: `npm run build:client`
+   - **Output Directory**: `dist`
+4. Add **Environment Variable**:
+   - **Key**: `VITE_API_BASE_URL`
+   - **Value**: `https://<your-backend>.onrender.com/api`
+5. Click **Deploy** and copy your live Vercel URL (e.g. `https://easyrent-frontend.vercel.app`).
+
+### Step 6: Link Vercel URL in Render CORS
+
+1. Open your Render `easyrent-backend` service → **Environment**.
+2. Update `CORS_ALLOWED_ORIGINS` to your live Vercel URL:
+   ```text
+   https://easyrent-frontend.vercel.app
+   ```
+3. Click **Save Changes** (Render automatically redeploys).
+4. Visit your live Vercel site and test signing in with `owner@easyrent.app` / `OwnerPass123!` or `client@easyrent.app` / `ClientPass123!`.
 
 ---
 
 ## Environment Variables Reference
 
-### Root / Node.js & Frontend (`.env.example`)
-
-| Variable | Where Set | Description |
+| Variable | Platform | Description |
 | --- | --- | --- |
-| `VITE_API_BASE_URL` | Vercel (Build-time) | Live backend API base URL (e.g. `https://easyrent-api.onrender.com/api`). Defaults to `/api` for unified hosting. |
-| `PORT` | Render / Server | Port to bind (automatically provided by Render; defaults to `3000`). |
-| `NODE_ENV` | Render / Server | Set to `production` on live servers. |
-| `SESSION_SECRET` | Render / Server | Strong random 32+ char secret for signing Bearer auth tokens. |
-| `CORS_ALLOWED_ORIGINS` | Render / Server | Comma-separated frontend origins allowed to call `/api/*` (e.g. `https://easyrent.vercel.app`). |
-| `DATA_DIR` | Render / Server | Optional path for persistent JSON data storage (default `.data`). |
-
-### Django Backend (`Backend/.env.example`)
-
-| Variable | Description |
-| --- | --- |
-| `DJANGO_SECRET_KEY` | Required strong secret key when `DJANGO_DEBUG=False` |
-| `DJANGO_DEBUG` | `True` locally, `False` on live servers |
-| `DJANGO_ALLOWED_HOSTS` | Comma-separated hostnames (e.g. `easyrent-django-api.onrender.com`) |
-| `DATABASE_URL` | Full PostgreSQL connection string (used automatically on Render) |
-| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT` | Individual PostgreSQL settings (fallback when `DATABASE_URL` is unset) |
-| `CORS_ALLOWED_ORIGINS` | Comma-separated allowed frontend origins |
-| `CSRF_TRUSTED_ORIGINS` | Comma-separated trusted HTTPS origins |
+| `VITE_API_BASE_URL` | Vercel (Build-time) | Live Django API URL ending in `/api` (e.g. `https://easyrent-backend.onrender.com/api`) |
 
 ---
 
@@ -488,11 +395,9 @@ docker run -d \
 
 | Command | Description |
 | --- | --- |
-| `npm run dev` | Start local Express API + Vite dev server with HMR |
-| `npm run build` | Build both React frontend (`dist/`) and Express server (`dist/server.mjs`) |
-| `npm run build:client` | Build only the React frontend (`dist/`) — used by Vercel |
-| `npm run build:server` | Bundle only the Express API server (`dist/server.mjs`) — used by Render |
-| `npm start` | Run the compiled production server (`node dist/server.mjs --prod`) |
-| `npm run lint` | Run TypeScript static type-checking (`tsc --noEmit`) |
-| `npm test` | Run booking date-overlap & URL validation unit tests |
-| `npm run clean` | Remove generated `dist/` build artifacts |
+| `npm run build:client` | Build production static bundle into `dist/` (used by Vercel) |
+| `npm run lint` | TypeScript type-check (`tsc --noEmit`) |
+| `npm test` | Run booking validation & URL safety unit tests |
+| `npm run dev` | Run local dev server (`tsx server.ts`) |
+| `npm run preview` | Preview built `dist/` bundle locally |
+| `npm run clean` | Remove `dist/` build directory |
