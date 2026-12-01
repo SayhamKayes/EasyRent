@@ -6,27 +6,27 @@ import type { Category, FuelType, TransmissionType } from '../services/types';
 const STUDIO_PRESETS = [
   {
     label: 'Electric Fastback Studio',
-    url: '/src/assets/images/car_electric_sedan_1796148460285.jpg',
+    url: 'https://res.cloudinary.com/dhxmgl25b/image/upload/v1796156308/car_electric_sedan_1796148460285_nvww8w.jpg',
   },
   {
     label: 'Graphite SUV Studio',
-    url: '/src/assets/images/car_luxury_suv_1796148458327.jpg',
+    url: 'https://res.cloudinary.com/dhxmgl25b/image/upload/v1796156308/car_luxury_suv_1796148458327_h0zpsk.jpg',
   },
   {
     label: 'Cobalt Sports Coupe Studio',
-    url: '/src/assets/images/car_sports_coupe_1796148460714.jpg',
+    url: 'https://res.cloudinary.com/dhxmgl25b/image/upload/v1796156308/car_sports_coupe_1796148460714_y5epih.jpg',
   },
   {
     label: 'Obsidian Executive Sedan Studio',
-    url: '/src/assets/images/car_executive_sedan_1796148460468.jpg',
+    url: 'https://res.cloudinary.com/dhxmgl25b/image/upload/v1796156308/car_executive_sedan_1796148460468_u5zalb.jpg',
   },
   {
     label: 'Flagship Grand Tourer',
-    url: '/src/assets/images/hero_modern_fleet_1796148457674.jpg',
+    url: 'https://res.cloudinary.com/dhxmgl25b/image/upload/v1796156310/hero_modern_fleet_1796148457674_lgyvlw.jpg',
   },
   {
     label: 'Silver Touring Van Studio',
-    url: '/src/assets/images/car_adventure_van_1796148464688.jpg',
+    url: 'https://res.cloudinary.com/dhxmgl25b/image/upload/v1796156308/car_adventure_van_1796148464688_fzyyph.jpg',
   },
 ];
 
