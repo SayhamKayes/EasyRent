@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Build output
+build/
+dist/
+coverage/
+server.js
+
+# OS & logs
+.DS_Store
+Thumbs.db
+*.log
+
+# Local env files
+.env*
+!.env.example
+
+# Runtime data & editor/export caches
+.data/
+.aistudio/

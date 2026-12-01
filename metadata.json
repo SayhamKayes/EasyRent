@@ -1,0 +1,5 @@
+{
+  "name": "EasyRent",
+  "description": "Multi-category vehicle rental marketplace with dedicated car owner and client accounts, fleet management, and date-overlap booking protection.",
+  "requestFramePermissions": []
+}

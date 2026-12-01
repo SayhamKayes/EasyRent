@@ -1,0 +1,16 @@
+# Virtual environment
+rental_env/
+!rental_env/README.md
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment variables & local DB
+.env
+db.sqlite3
+
+# Media & static build
+media/
+staticfiles/

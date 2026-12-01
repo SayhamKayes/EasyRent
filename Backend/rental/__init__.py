@@ -1,0 +1,1 @@
+# EasyRent Django project package
