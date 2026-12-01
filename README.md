@@ -52,7 +52,7 @@ This repository contains the **Frontend SPA** (deployed on **Vercel**), designed
 
 ## System Architecture & Diagrams
 
-### 1. Two-Repo Deployment Architecture
+### 1. Deployment Architecture
 
 ```mermaid
 flowchart LR
