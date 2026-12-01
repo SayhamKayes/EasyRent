@@ -10,7 +10,10 @@ import type {
   Vehicle,
 } from './types';
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
+const rawApiBase = (import.meta.env.VITE_API_BASE_URL || '/api')
+  .trim()
+  .replace(/\/+$/, '');
+const API_BASE = rawApiBase.endsWith('/api') ? rawApiBase : `${rawApiBase}/api`;
 
 export class ApiError extends Error {
   status: number;
