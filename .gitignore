@@ -1,21 +1,57 @@
-# Dependencies
+# Node.js dependencies & logs
 node_modules/
-
-# Build output
-build/
-dist/
-coverage/
-server.js
-
-# OS & logs
-.DS_Store
-Thumbs.db
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 *.log
 
-# Local env files
-.env*
-!.env.example
+# Build & deployment outputs
+dist/
+build/
+coverage/
+server.js
+.vercel/
+.vite/
 
-# Runtime data & editor/export caches
+# Environment variables & secrets (keep example templates)
+.env
+.env.*
+!.env.example
+Backend/.env
+!Backend/.env.example
+
+# Runtime data & local databases
 .data/
+*.sqlite3
+*.db
+
+# Python & Django artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+Backend/rental_env/
+!Backend/rental_env/README.md
+Backend/staticfiles/
+Backend/media/
+
+# AI Studio export cache
 .aistudio/
+
+# Editors & IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*.iml
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini

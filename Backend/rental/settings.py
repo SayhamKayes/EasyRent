@@ -6,6 +6,7 @@ Configured with Django REST Framework, SimpleJWT, CORS, WhiteNoise, and PostgreS
 import os
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import urlparse
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -81,17 +82,33 @@ TEMPLATES = [
 WSGI_APPLICATION = "rental.wsgi.application"
 ASGI_APPLICATION = "rental.asgi.application"
 
-# PostgreSQL Database Configuration
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": os.environ.get("POSTGRES_DB", "rental_db"),
-        "USER": os.environ.get("POSTGRES_USER", "postgres"),
-        "PASSWORD": os.environ.get("POSTGRES_PASSWORD", ""),
-        "HOST": os.environ.get("POSTGRES_HOST", "127.0.0.1"),
-        "PORT": os.environ.get("POSTGRES_PORT", "5432"),
+# PostgreSQL Database Configuration (supports Render DATABASE_URL or individual POSTGRES_* vars)
+_database_url = os.environ.get("DATABASE_URL", "").strip()
+if _database_url:
+    _parsed_db = urlparse(_database_url)
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": _parsed_db.path.lstrip("/"),
+            "USER": _parsed_db.username or "",
+            "PASSWORD": _parsed_db.password or "",
+            "HOST": _parsed_db.hostname or "127.0.0.1",
+            "PORT": str(_parsed_db.port or 5432),
+            "CONN_MAX_AGE": 600,
+            "OPTIONS": {"sslmode": "require"} if not DEBUG else {},
+        }
     }
-}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": os.environ.get("POSTGRES_DB", "easyrent_db"),
+            "USER": os.environ.get("POSTGRES_USER", "postgres"),
+            "PASSWORD": os.environ.get("POSTGRES_PASSWORD", ""),
+            "HOST": os.environ.get("POSTGRES_HOST", "127.0.0.1"),
+            "PORT": os.environ.get("POSTGRES_PORT", "5432"),
+        }
+    }
 
 AUTH_USER_MODEL = "users.User"
 
@@ -123,7 +140,7 @@ SIMPLE_JWT = {
 }
 
 CORS_ALLOWED_ORIGINS = [
-    origin.strip()
+    origin.strip().rstrip("/")
     for origin in os.environ.get(
         "CORS_ALLOWED_ORIGINS",
         "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173",
@@ -132,7 +149,7 @@ CORS_ALLOWED_ORIGINS = [
 ]
 
 CSRF_TRUSTED_ORIGINS = [
-    origin.strip()
+    origin.strip().rstrip("/")
     for origin in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",")
     if origin.strip()
 ]

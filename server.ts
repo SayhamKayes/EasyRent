@@ -77,7 +77,7 @@ const STORE_PATH = path.join(DATA_DIR, 'rental_store.json');
 const ALLOWED_CORS_ORIGINS = new Set(
   (process.env.CORS_ALLOWED_ORIGINS || '')
     .split(',')
-    .map((origin) => origin.trim())
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
     .filter(Boolean)
 );
 
@@ -966,30 +966,34 @@ async function startServer() {
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
     const indexHtml = path.join(distDir, 'index.html');
-    if (!fs.existsSync(indexHtml)) {
-      console.error(
-        `[EasyRent] Production build not found at ${indexHtml}. Run "npm run build" first.`
+    if (fs.existsSync(indexHtml)) {
+      app.use(
+        '/assets',
+        express.static(path.join(distDir, 'assets'), {
+          maxAge: '1y',
+          immutable: true,
+        })
       );
-      process.exit(1);
+      app.use(
+        express.static(distDir, {
+          index: false,
+          maxAge: '1d',
+        })
+      );
+      app.get('*', (_req, res) => {
+        res.setHeader('Cache-Control', 'no-cache');
+        res.sendFile(indexHtml);
+      });
+    } else {
+      // API-only production mode (e.g. Render backend paired with Vercel frontend)
+      app.get('/', (_req, res) => {
+        res.json({
+          service: 'EasyRent REST API',
+          status: 'ok',
+          health: '/api/health/',
+        });
+      });
     }
-
-    app.use(
-      '/assets',
-      express.static(path.join(distDir, 'assets'), {
-        maxAge: '1y',
-        immutable: true,
-      })
-    );
-    app.use(
-      express.static(distDir, {
-        index: false,
-        maxAge: '1d',
-      })
-    );
-    app.get('*', (_req, res) => {
-      res.setHeader('Cache-Control', 'no-cache');
-      res.sendFile(indexHtml);
-    });
   }
 
   const PORT = Number(process.env.PORT) || 3000;
